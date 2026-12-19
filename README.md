@@ -5,177 +5,526 @@
 [![Jenkins Plugin Installs](https://img.shields.io/jenkins/plugin/i/extended-choice-parameter.svg?color=blue&label=installations)](https://plugins.jenkins.io/extended-choice-parameter)<br/>
 [![Plugin](https://img.shields.io/jenkins/plugin/v/extended-choice-parameter.svg)](https://plugins.jenkins.io/extended-choice-parameter)<br/>
 
-# ALTERNATIVES
-There are other parameter plugins to use for user inputs.
+The `extended-choice-parameter-plugin` adds several choice parameter types to Jenkins,
+including single select, multi select, radio buttons, check boxes, multi-level selects,
+text boxes, hidden parameters, and a JSON editor parameter. The parameters can be
+populated from inline values, Java properties files, Groovy scripts, or JSON editor
+configuration.
+
+## Contents
+
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Secure file access](#secure-file-access)
+- [Parameter types](#parameter-types)
+- [Value sources and precedence](#value-sources-and-precedence)
+- [Multi-level parameter files](#multi-level-parameter-files)
+- [Groovy scripting](#groovy-scripting)
+- [JSON parameter type](#json-parameter-type)
+- [Parameter reference](#parameter-reference)
+- [Examples](#examples)
+- [Security notes](#security-notes)
+- [Alternatives](#alternatives)
+- [Development](#development)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Requirements
+
+- Jenkins `2.580.3` or later.
+- Java 21 or later (Java 21 and Java 25 are tested in CI).
+
+## Quick start
+
+Configure a **Single Select** parameter in a job:
+
+- **Name:** `ENVIRONMENT`
+- **Description:** `Target environment`
+- **Type:** `Single Select`
+- **Value:** `dev,staging,prod`
+- **Default Value:** `dev`
+
+The selected value is exposed to the build as a normal Jenkins parameter.
+
+For multi-value parameters, selected values are joined with
+`multiSelectDelimiter` (default `,`). For single-select and radio-button
+defaults, if a Groovy script returns multiple values, the first value is used.
+
+## Secure file access
+
+File-based parameter sources are restricted to an administrator-configured
+directory. Configure it under:
+
+**Manage Jenkins → Configure System → Extended Choice Parameter → Allowed file base directory**
+
+Use a dedicated absolute directory, for example:
+
+```text
+/var/jenkins_home/extended-choice-parameter
+```
+
+Create the directory and make it readable by the Jenkins process user:
+
+```bash
+sudo install -d -o jenkins -g jenkins /var/jenkins_home/extended-choice-parameter
+
+sudo tee /var/jenkins_home/extended-choice-parameter/choices.properties >/dev/null <<'EOF'
+prop1=a,b,c
+prop2=1,2,3
+EOF
+```
+
+Then configure a parameter using a path relative to the base directory:
+
+- **Property File:** `choices.properties`
+- **Property Key:** `prop1`
+
+The equivalent absolute path inside the base directory also works:
+
+```text
+/var/jenkins_home/extended-choice-parameter/choices.properties
+```
+
+### File access rules
+
+- Property files, multi-level TSV files, Groovy script files, and JavaScript
+  files must resolve to regular files inside the configured base directory.
+- Relative paths are resolved relative to the base directory. Absolute paths
+  are accepted only when they point inside the base directory.
+- Path traversal and symlink escapes outside the base directory are rejected.
+- Paths are checked after Jenkins job environment variables are expanded, so
+  the expanded path must still be inside the base directory.
+- If **Allowed file base directory** is empty, all file-based parameter sources
+  are disabled.
+- The base directory is used for reading files only. The plugin does not write
+  generated files into it.
+- Do not set the base directory to `$JENKINS_HOME`, `/`, or another directory
+  containing sensitive Jenkins files. Use a dedicated directory.
+- The global setting expects a literal filesystem path and does not expand
+  variables.
+
+### Migration from older versions
+
+Older versions accepted arbitrary filesystem paths in file-based fields. After
+upgrading, move or copy those files into the configured base directory, update
+the parameter paths (or use relative paths), and make sure the Jenkins process
+user can read them.
+
+## Parameter types
+
+| Type | Value | Description |
+| --- | --- | --- |
+| `Single Select` (`PT_SINGLE_SELECT`) | One selected value | Dropdown list. |
+| `Multi Select` (`PT_MULTI_SELECT`) | Multiple selected values joined by `multiSelectDelimiter` | Multi-line selection list. |
+| `Radio Buttons` (`PT_RADIO`) | One selected value | List of radio buttons. |
+| `Check Boxes` (`PT_CHECKBOX`) | Multiple selected values joined by `multiSelectDelimiter` | List of check boxes. |
+| `Text Box` (`PT_TEXTBOX`) | Free-form text | Text input initialized from the effective default value. |
+| `Hidden` (`PT_HIDDEN`) | Hidden value | Hidden input initialized from the effective default value. |
+| `Multi-Level Single Select` (`PT_MULTI_LEVEL_SINGLE_SELECT`) | One leaf selection | Cascading dropdowns populated from a tab-delimited file. |
+| `Multi-Level Multi Select` (`PT_MULTI_LEVEL_MULTI_SELECT`) | Multiple leaf selections | Cascading dropdowns with a "Select another..." button. |
+| `JSON` (`PT_JSON`) | JSON text | JSON editor generated from Groovy-provided options. |
+
+## Value sources and precedence
+
+A parameter's choices are resolved in this order:
+
+1. `propertyFile` + `propertyKey` (both must be non-blank)
+2. `groovyScript`
+3. `groovyScriptFile`
+4. `value`
+
+Only the first applicable source is used. Default values and value descriptions
+use the same precedence with their corresponding `default*` and `description*`
+fields.
+
+### Property files
+
+For basic parameter types, `propertyFile` is a Java properties file containing
+comma-separated choices after each key:
+
+```properties
+prop1=a,b,c,d,e
+prop2=1,2,3,4
+```
+
+Set `propertyKey` to `prop1` or `prop2` to select the corresponding choices.
+
+For multi-level parameter types, `propertyFile` is a tab-delimited file instead;
+see [Multi-level parameter files](#multi-level-parameter-files).
+
+## Multi-level parameter files
+
+Multi-level parameters use a UTF-8, tab-delimited file. The first row is a
+header containing column names, followed by one or more data rows. At least
+two rows are required.
+
+```text
+genome	source	cell
+HG18	Diffuse large B-cell lymphoma	LY1
+HG18	Multiple Myeloma	MM1S
+ZZ23	Neuroblastoma	BE2C
+```
+
+Set `value` to the comma-separated header column names in level order:
+
+```text
+genome,source,cell
+```
+
+Column names must match the header row exactly; extra spaces are not trimmed.
+Each level shows the distinct values from its column, followed by the
+appropriate choices for the selected parent values.
+
+## Groovy scripting
+
+Groovy scripts can generate choices, default values, or descriptions. All
+Groovy scripts must be approved on the Jenkins **In-process Script Approval**
+page before they execute. Unapproved scripts are not run and a warning is shown
+on the parameter page.
+
+A script can return:
+
+- a `String` containing comma-separated values,
+- a `String[]`, or
+- a `List` of values.
+
+Lists and arrays are joined with `multiSelectDelimiter` for multi-valued
+contexts; single-valued defaults use the first element.
+
+### Bindings
+
+`bindings` is a Java properties-format string whose entries are exposed as
+Groovy variables:
+
+```properties
+region=us-east-1
+team=platform
+```
+
+The script always has access to a `jenkins` variable containing the Jenkins
+instance. When `projectName` is set and refers to an existing project, the
+script also receives `currentProject`.
+
+### Groovy classpath
+
+`groovyClasspath` is a semicolon-separated list of classpath entries. Classpath
+entries and class directories require Script Security approval as well.
+
+## JSON parameter type
+
+The `JSON` parameter type renders the
+[json-editor](https://github.com/jdorn/json-editor) form. Its configuration is
+provided by a Groovy script or Groovy script file that returns a map of options,
+including a `schema` describing the form.
+
+Example Groovy configuration:
+
+```groovy
+return [
+    theme: 'html',
+    iconlib: 'fontawesome4',
+    schema: [
+        type: 'object',
+        title: 'Deployment',
+        properties: [
+            environment: [
+                type: 'string',
+                enum: ['dev', 'staging', 'prod']
+            ]
+        ]
+    ]
+]
+```
+
+Supported `theme` values are `html`, `bootstrap2`, `bootstrap3`, `foundation3`,
+`foundation4`, `foundation5`, and `jqueryui`. Supported `iconlib` values are
+`foundation2`, `foundation3`, `fontawesome3`, and `fontawesome4`.
+
+### JavaScript hook
+
+`javascript` or `javascriptFile` can provide additional browser-side JavaScript.
+The script is executed after the JSON editor is created and receives two
+variables:
+
+- `editor` — the `JSONEditor` instance
+- `valueInput` — the hidden input holding the JSON value
+
+This code runs in users' browsers. Configure it only as trusted configuration.
+
+### Saving JSON parameters to files
+
+When `saveJSONParameterToFile` is enabled for a JSON parameter, the selected
+value is written to:
+
+```text
+$JENKINS_HOME/jobs/<job>/builds/<build>/parameters/<safe-name>.json
+```
+
+and, when the build has a workspace:
+
+```text
+<workspace>/parameters/<safe-name>.json
+```
+
+The parameter resolves to the workspace file path when a workspace is
+available; otherwise it resolves to the controller file path. Safe filenames
+are kept as-is when they match `[A-Za-z0-9._-]+` (and are not `.` or `..`);
+other parameter names are replaced with a hash-based `ecp-<md5>` name.
+
+## Parameter reference
+
+### `name`
+
+The name of the parameter. It is also the variable name exposed to builds.
+
+### `description`
+
+The parameter description shown on parameter pages. It is formatted with the
+configured Jenkins markup formatter.
+
+### `type`
+
+The parameter type; see [Parameter types](#parameter-types).
+
+### `value`
+
+Comma-separated inline choices for basic parameter types. For multi-level types,
+`value` is the comma-separated list of header column names defining the level
+order.
+
+### `propertyFile`
+
+A Java properties file for basic parameter types, or a tab-delimited file for
+multi-level parameter types. The path must resolve to a file inside the
+configured allowed base directory.
+
+### `propertyKey`
+
+The key to read from `propertyFile` for basic parameter types.
+
+### `groovyScript`
+
+Inline Groovy script used to generate choices. Requires Script Security
+approval.
+
+### `groovyScriptFile`
+
+A file containing a Groovy script used to generate choices. The path must be
+inside the allowed base directory, and the script requires Script Security
+approval.
+
+### `bindings`
+
+Java properties-format variables exposed to `groovyScript` or `groovyScriptFile`.
+
+### `groovyClasspath`
+
+Semicolon-separated classpath entries for the Groovy script.
+
+### `defaultValue`
+
+Initial selection for a single-select or multi-select parameter. For multi-select
+parameters this can be a comma-separated string.
+
+### `defaultPropertyFile`
+
+A Java properties file containing the default value source. The path must be
+inside the allowed base directory.
+
+### `defaultPropertyKey`
+
+The key to read from `defaultPropertyFile`.
+
+### `defaultGroovyScript`
+
+Inline Groovy script that generates the initial value.
+
+### `defaultGroovyScriptFile`
+
+A file containing a Groovy script that generates the initial value. The path
+must be inside the allowed base directory.
+
+### `defaultBindings`
+
+Java properties-format variables exposed to `defaultGroovyScript` or
+`defaultGroovyScriptFile`.
+
+### `defaultGroovyClasspath`
+
+Semicolon-separated classpath entries for the default Groovy script.
+
+### `descriptionPropertyValue`
+
+Comma-separated descriptions, paired positionally with the comma-separated
+effective choices. The description for the nth choice is taken from the nth
+entry.
+
+### `descriptionPropertyFile`
+
+A Java properties file containing value descriptions. The path must be inside
+the allowed base directory.
+
+### `descriptionPropertyKey`
+
+The key to read from `descriptionPropertyFile`.
+
+### `descriptionGroovyScript`
+
+Inline Groovy script that generates comma-separated descriptions for the
+choices.
+
+### `descriptionGroovyScriptFile`
+
+A file containing a Groovy script that generates descriptions. The path must be
+inside the allowed base directory.
+
+### `descriptionBindings`
+
+Java properties-format variables exposed to `descriptionGroovyScript` or
+`descriptionGroovyScriptFile`.
+
+### `descriptionGroovyClasspath`
+
+Semicolon-separated classpath entries for the description Groovy script.
+
+### `javascript`
+
+Inline JavaScript executed after the JSON editor is initialized. Receives
+`editor` and `valueInput`; see [JavaScript hook](#javascript-hook).
+
+### `javascriptFile`
+
+A file containing the JSON editor JavaScript. The path must be inside the
+allowed base directory. When both `javascript` and `javascriptFile` are set,
+`javascript` takes precedence.
+
+### `saveJSONParameterToFile`
+
+Boolean; when true for a `JSON` parameter, saves the selected value to the build
+parameters directory and workspace as described in
+[Saving JSON parameters to files](#saving-json-parameters-to-files).
+
+### `multiSelectDelimiter`
+
+Delimiter used when joining multiple selections or Groovy list/array values.
+Defaults to `,` when empty.
+
+### `quoteValue`
+
+When true, values are wrapped in double quotes.
+
+### `visibleItemCount`
+
+Number of visible items for multi-select lists and radio/checkbox lists.
+Defaults to `5` when `0`.
+
+### `projectName`
+
+The name of the Jenkins project used for variable expansion and the
+`currentProject` Groovy binding. In the UI this is normally filled with the
+current job's name.
+
+## Examples
+
+### Property-file backed single select
+
+Allowed base directory:
+
+```text
+/var/jenkins_home/extended-choice-parameter
+```
+
+`choices.properties`:
+
+```properties
+environments=dev,staging,prod
+```
+
+Parameter configuration:
+
+```text
+Name: ENVIRONMENT
+Type: Single Select
+Property File: choices.properties
+Property Key: environments
+Default Value: dev
+```
+
+### Groovy-backed multi select
+
+```groovy
+return ['linux', 'windows', 'macos']
+```
+
+Parameter configuration:
+
+```text
+Name: AGENTS
+Type: Multi Select
+Groovy Script: return ['linux', 'windows', 'macos']
+Multi Select Delimiter: ,
+```
+
+### Multi-level select
+
+`levels.tsv`:
+
+```text
+genome	source	cell
+HG18	Diffuse large B-cell lymphoma	LY1
+HG18	Multiple Myeloma	MM1S
+ZZ23	Neuroblastoma	BE2C
+```
+
+Parameter configuration:
+
+```text
+Name: SAMPLE
+Type: Multi-Level Single Select
+Property File: levels.tsv
+Value: genome,source,cell
+```
+
+## Security notes
+
+- File-based sources are confined to the administrator-configured base
+  directory.
+- Groovy scripts require Script Security approval.
+- JSON editor JavaScript runs in the browser and should only be configured by
+  trusted administrators.
+- Report security issues according to the
+  [Jenkins security reporting policy](https://www.jenkins.io/security/reporting/).
+
+## Alternatives
+
+Other parameter plugins include:
+
 - [Json Editor Parameter](https://plugins.jenkins.io/json-editor-parameter/)
 - [Active Choices](https://plugins.jenkins.io/uno-choice/)
 - [Extensible Choice](https://plugins.jenkins.io/extensible-choice-parameter/)
 - [Editable Choice](https://plugins.jenkins.io/editable-choice/)
 
-## File Inputs and Outputs
-Any file I/O will be removed in a future version.  Use another step to read or write files:
-- [Pipeline Utility Steps](https://github.com/jenkinsci/pipeline-utility-steps-plugin/blob/master/docs/STEPS.md)
+## Development
 
-File-based parameter sources (property files, multi-level TSV files, Groovy script files and
-JavaScript files) are restricted to a base directory configured by an administrator under
-*Manage Jenkins* -> *Configure System* -> *Extended Choice Parameter*. Paths may be relative to
-that directory or absolute paths inside it; path traversal and symlink escapes are rejected.
-Leave the base directory empty to disable all file-based sources. Groovy scripts still require
-approval through the Script Security plugin.
+Requirements:
 
-## Groovy Scripting
-Any Groovy Scripting will be removed in a future version.  Use
-[pipeline](https://plugins.jenkins.io/ui/search?sort=relevance&categories=&labels=&view=Tiles&page=1&query=pipeline) 
-or another plugin to execute groovy:
-- [Groovy](https://plugins.jenkins.io/groovy/)
+- JDK 21 or JDK 25
+- Maven
 
-## Introduction
+Run the build and tests with:
 
-The `extended-choice-parameter-plugin` creates various types of choice fields for use with the
-[Input Step](https://www.jenkins.io/doc/pipeline/steps/pipeline-input-step) plugin.
+```bash
+mvn clean verify
+```
 
-This is accomplished using
-[json-editor](https://github.com/jdorn/json-editorhttps://github.com/jdorn/json-editor), which
-generates an HTML form from a JSON Schema. The json editor requires two inputs: the html
-`id` of the section holding the form and `options` which drive the form creation.
-
-## Help Wanted
-
-Additional documentation is desired. Please create pull requests with better documentation of the
-params.  *Thanks!*
-
-## Params
-
-### name
-
-The name of the parameter.
-
-### type
-
-The type of parameter
-
-- Single Select: user chooses a single selection from a drop-down menu, populated by either explicit
-  values (see Value field below) or a property file (see Property File and Property Key fields
-  below)
-- Multi Select: a user can choose multiple selections from a multi-line box, populated by either
-  explicit values (see Value field below) or a property file (see Property File and Property Key
-  fields below)
-- Check Boxes: user can check off zero or more check boxes, labeled by either explicit values (see
-  Value field below) or a property file (see Property File and Property Key fields below)
-- Multi-Level Single Select: user chooses a selection from a drop-down, and then a another drop down
-  appears with selections that depend on the first value, and upon second selection a third drop
-  down may appear depending on the first two selections, and so on.
-- Multi-Level Multi Select: same as single select, but after all levels are chosen, a button appears
-  to "Select another..." and an additional multi-level selection is presented.
-
-### value
-
-Comma separated list of values for the single select or multi-select box.
-This field can be left blank if the comma separated values need to be picked up from a properties
-file (set via 'Property File' and 'Property Key').
-
-### propertyFile
-
-The properties file is a collection of key,value pairs of the form key=value1,value2,...
-
-### propertyKey
-
-The property of the property file to use.
-
-For example, if the property file was the following:
-<pre>
-prop1=a,b,c,d,e
-prop2=1,2,3,4
-</pre>
-Then you could specify the property as either `prop1` or `prop2`.
-
-### defaultValue
-
-Initial selection of the single-select or mult-select box.
-
-In case of the multi-select box, default value can be a comma separated string.
-
-### defaultPropertyFile
-
-Absolute path (specified without using environment variables).
-
-### multiSelectDelimiter
-
-Inserts this value between selections when the parameter is a multi-select.
-
-The default when empty is ','
-
-### projectName
-
-If specified, this adds a currentProject entry to the groovy script context. The entry's value is
-set to the specified Jenkins project.
-
-### quoteValue
-
-If true, the value or selected values will be formatted with quotes.
-
-### visibleItemCount
-
-If specified, this will limit the amount of options displayed by creating a scrolldown list 
-with the only the specified amount visible at once.
-
-### groovyScript
-
-A groovy script used to generate the list of values.
-
-### groovyScriptFile
-
-A file containing a groovy script used to generate the list of values.
-
-### defaultGroovyScript
-
-A groovy script used to generate the list of values used in the
-initial selection of the single-select or mult-select box.
-
-### defaultGroovyScriptFile
-
-A file containing a groovy script used to generate the list of values used in the
-initial selection of the single-select or mult-select box.
-
-### bindings
-
-### groovyClasspath
-
-### defaultBindings
-
-### defaultGroovyClasspath
-
-### defaultPropertyKey
-
-### descriptionPropertyValue
-
-### descriptionPropertyFile
-
-### descriptionGroovyScript
-
-### descriptionGroovyScriptFile
-
-### descriptionBindings
-
-### descriptionGroovyClasspath
-
-### descriptionPropertyKey
-
-### javascriptFile
-
-### javascript
-
-### saveJSONParameterToFile
-
-## More
-
-For info on how to use groovy script feature see
-this [link](http://stackoverflow.com/questions/24730186/jenkins-extended-parameter-plugin-groovy-script)
+The plugin uses the Jenkins `2.580.3` LTS baseline and imports the
+`bom-2.580.x` dependency management.
 
 ## Contributing
 
-Refer to [contribution guidelines](https://github.com/jenkinsci/.github/blob/master/CONTRIBUTING.md)
+Refer to the
+[contribution guidelines](https://github.com/jenkinsci/.github/blob/master/CONTRIBUTING.md).
 
-## LICENSE
+## License
 
-Licensed under MIT, see [LICENSE](LICENSE.md)
+Licensed under MIT, see [LICENSE](LICENSE.md).
