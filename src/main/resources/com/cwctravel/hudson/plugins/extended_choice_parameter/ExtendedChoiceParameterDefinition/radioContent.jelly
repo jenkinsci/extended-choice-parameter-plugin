@@ -3,26 +3,27 @@
  See the file license.txt for copying permission. 
 -->
 <?jelly escape-by-default='true'?>
-<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
+<j:jelly xmlns:j="jelly:core">
 
   <j:set var="parameterDefinitionInfo" value="${it.parameterDefinitionInfo}"/>
   <j:set var="defaultValueMap" value="${parameterDefinitionInfo.defaultValueMap}"/>
   <j:set var="descriptionPropertyValueMap"
     value="${parameterDefinitionInfo.descriptionPropertyValueMap}"/>
   <j:set var="effectiveValue" value="${parameterDefinitionInfo.effectiveValue}"/>
+  <j:set var="parameterId" value="${it.parameterId}"/>
 
-  <div id="ecp_${it.name}" style="float:left; overflow-y:auto; padding-right:25px">
+  <div id="${parameterId}" style="float:left; overflow-y:auto; padding-right:25px">
     <j:set var="index" value="0"/>
-    <table id="tbl_ecp_${it.name}">
+    <table id="tbl_${parameterId}">
       <j:forEach var="value" items="${effectiveValue}">
-        <tr id="ecp_${it.name}_${index}" style="white-space:nowrap">
+        <tr id="${parameterId}_${index}" style="white-space:nowrap">
           <td>
             <j:set var="descriptionPropertyValue"
               value="${not empty descriptionPropertyValueMap[value] ? descriptionPropertyValueMap[value]: value}"/>
             <input type="radio" name="${it.name}.value" value="${value}"
               checked="${defaultValueMap[value] eq true?'true':null}"/>
             <label class="attach-previous">
-              <st:out value="${descriptionPropertyValue}"/>
+              ${descriptionPropertyValue}
             </label>
           </td>
         </tr>
@@ -40,16 +41,16 @@
 	  				maxCount = ${it.visibleItemCount};
 	  			}
 	  			
-	  			if(maxCount > 0 && document.getElementById("ecp_${it.name}_0").offsetHeight !=0) {
+	  			if(maxCount > 0 && document.getElementById("${parameterId}_0").offsetHeight !=0) {
 		  			for(var i=0; i< maxCount; i++) {
-		  				height += document.getElementById("ecp_${it.name}_" + i).offsetHeight + 3;
+		  				height += document.getElementById("${parameterId}_" + i).offsetHeight + 3;
 		  			}
 		  		}
 	  			else {
 	  				height = maxCount * 25.5;
 	  			}
 	  			height = Math.floor(height);
-	  			document.getElementById("ecp_${it.name}").style.height = height + "px";
+	  			document.getElementById("${parameterId}").style.height = height + "px";
 	  		};
 	  		
 	  		f();
