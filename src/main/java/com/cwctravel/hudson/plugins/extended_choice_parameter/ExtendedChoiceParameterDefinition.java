@@ -819,6 +819,14 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
     return "ecp_" + DigestUtils.md5Hex(getName());
   }
 
+  static String toSafeFileName(String name) {
+    if (name != null && name.matches("[A-Za-z0-9._-]+")
+        && !".".equals(name) && !"..".equals(name)) {
+      return name;
+    }
+    return "ecp-" + DigestUtils.md5Hex(String.valueOf(name));
+  }
+
   public void setType(String type) {
     this.type = type;
   }
@@ -1307,7 +1315,8 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
   private File createDigest(AbstractProject<?, ?> project, URI classpathEntryURI,
       List<Object[]> fileInfos) throws IOException {
     String classpathEntryStr = classpathEntryURI.toString();
-    String digestFileName = getName() + computeMD5Hash(classpathEntryStr) + ".dig";
+    String digestFileName =
+        toSafeFileName(getName()) + computeMD5Hash(classpathEntryStr) + ".dig";
     File digestFile = new File(project.getRootDir(), digestFileName);
     try (PrintWriter pW = new PrintWriter(digestFile, "UTF-8")) {
       pW.println(classpathEntryStr);
