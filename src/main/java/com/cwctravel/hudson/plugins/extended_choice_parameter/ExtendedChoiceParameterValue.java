@@ -68,7 +68,8 @@ public class ExtendedChoiceParameterValue extends StringParameterValue {
                     LOGGER.log(Level.INFO, "mkdirs failed");
                   }
                   try {
-                    String jsonFileName = getName() + ".json";
+                    String jsonFileName =
+                        ExtendedChoiceParameterDefinition.toSafeFileName(getName()) + ".json";
                     File jsonParameterFile = new File(jsonParametersDir, jsonFileName);
                     FileUtils.writeStringToFile(jsonParameterFile, value);
 
