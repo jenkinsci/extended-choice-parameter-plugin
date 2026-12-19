@@ -5,10 +5,6 @@
 [![Jenkins Plugin Installs](https://img.shields.io/jenkins/plugin/i/extended-choice-parameter.svg?color=blue&label=installations)](https://plugins.jenkins.io/extended-choice-parameter)<br/>
 [![Plugin](https://img.shields.io/jenkins/plugin/v/extended-choice-parameter.svg)](https://plugins.jenkins.io/extended-choice-parameter)<br/>
 
-# END OF LIFE
-Given the age of this plugin and the number of security issues with the code base, no further development is expected. There are
-many excellent alternatives that may suit your purpose.
-
 # ALTERNATIVES
 There are other parameter plugins to use for user inputs.
 - [Json Editor Parameter](https://plugins.jenkins.io/json-editor-parameter/)

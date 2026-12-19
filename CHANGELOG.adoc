@@ -3,6 +3,7 @@
 
 == Unreleased
 
+* Remove the end-of-life notice; the plugin is no longer deprecated.
 * Require Item/Configure permission for property file validation endpoints.
 * Restrict file-based parameter sources to an administrator-configured base directory.
 * Escape radio/checkbox choice labels, parameter names and descriptions in views.
