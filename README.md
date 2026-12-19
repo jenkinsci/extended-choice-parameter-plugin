@@ -273,156 +273,92 @@ other parameter names are replaced with a hash-based `ecp-<md5>` name.
 
 ## Parameter reference
 
-### `name`
+### Common conventions
 
-The name of the parameter. It is also the variable name exposed to builds.
+- **File paths** — `propertyFile`, `defaultPropertyFile`, `descriptionPropertyFile`,
+  `groovyScriptFile`, `defaultGroovyScriptFile`, `descriptionGroovyScriptFile`, and
+  `javascriptFile` must resolve to regular files inside the configured allowed base
+  directory. Paths are expanded with job environment variables and validated after
+  expansion; traversal and symlink escapes are rejected. These files are read-only
+  inputs for the plugin.
+- **Property files** — `propertyFile` is a Java properties file for basic parameter
+  types and a tab-delimited file for multi-level parameter types. Set the matching
+  `*PropertyKey` to select a key from a properties file.
+- **Groovy fields** — `groovyScript`, `groovyScriptFile`, `defaultGroovyScript`,
+  `defaultGroovyScriptFile`, `descriptionGroovyScript`, and
+  `descriptionGroovyScriptFile` require Script Security approval. Scripts may return
+  a `String`, a `String[]`, or a `List`.
+- **Bindings** — `bindings`, `defaultBindings`, and `descriptionBindings` use Java
+  properties syntax (`key=value`) and expose the entries as Groovy variables.
+- **Classpath** — `groovyClasspath`, `defaultGroovyClasspath`, and
+  `descriptionGroovyClasspath` are semicolon-separated classpath entries.
+- **Precedence** — choices use the first non-blank source in this order:
+  `propertyFile` + `propertyKey`, `groovyScript`, `groovyScriptFile`, `value`.
+  Default values and descriptions follow the same order with their corresponding
+  `default*` and `description*` fields.
+- **UI names** — in the configuration UI, the inline choice field is shown as
+  *Value* (`propertyValue` in the form) and the default value field as
+  *Default Value* (`defaultPropertyValue` in the form); their Java/XML names are
+  `value` and `defaultValue`.
 
-### `description`
+### Core parameter fields
 
-The parameter description shown on parameter pages. It is formatted with the
-configured Jenkins markup formatter.
+| Field | Description |
+| --- | --- |
+| `name` | Parameter name; also the variable name exposed to builds. |
+| `description` | Parameter description shown on parameter pages, formatted with the configured Jenkins markup formatter. |
+| `type` | Parameter type; see [Parameter types](#parameter-types). |
+| `value` | Comma-separated inline choices for basic types, or the comma-separated header column names defining level order for multi-level types. |
+| `quoteValue` | When true, values are wrapped in double quotes. |
+| `visibleItemCount` | Number of visible items for multi-select and radio/checkbox lists; defaults to `5` when `0`. |
+| `multiSelectDelimiter` | Delimiter used to join multiple selections and Groovy list/array values; defaults to `,` when empty. |
+| `projectName` | Jenkins project used for variable expansion and the `currentProject` Groovy binding; normally set to the current job name by the UI. |
 
-### `type`
+### Choice source fields
 
-The parameter type; see [Parameter types](#parameter-types).
+| Field | Description |
+| --- | --- |
+| `propertyFile` | Java properties file for basic types, or tab-delimited file for multi-level types. Must be inside the allowed base directory. |
+| `propertyKey` | Key to read from `propertyFile` for basic types. |
+| `groovyScript` | Inline Groovy script that generates choices. Requires Script Security approval. |
+| `groovyScriptFile` | File containing a Groovy script that generates choices. Must be inside the allowed base directory and requires Script Security approval. |
+| `bindings` | Java properties-format variables exposed to `groovyScript` or `groovyScriptFile`. |
+| `groovyClasspath` | Semicolon-separated classpath entries for the Groovy script. |
 
-### `value`
+### Default and description fields
 
-Comma-separated inline choices for basic parameter types. For multi-level types,
-`value` is the comma-separated list of header column names defining the level
-order.
+The default and description fields mirror the choice source fields:
 
-### `propertyFile`
+| Purpose | Inline | Property file | Groovy script | Groovy file |
+| --- | --- | --- | --- | --- |
+| Choices | `value` | `propertyFile` + `propertyKey` | `groovyScript` | `groovyScriptFile` |
+| Default value | `defaultValue` | `defaultPropertyFile` + `defaultPropertyKey` | `defaultGroovyScript` | `defaultGroovyScriptFile` |
+| Value descriptions | `descriptionPropertyValue` | `descriptionPropertyFile` + `descriptionPropertyKey` | `descriptionGroovyScript` | `descriptionGroovyScriptFile` |
 
-A Java properties file for basic parameter types, or a tab-delimited file for
-multi-level parameter types. The path must resolve to a file inside the
-configured allowed base directory.
+| Purpose | Bindings | Classpath |
+| --- | --- | --- |
+| Default value | `defaultBindings` | `defaultGroovyClasspath` |
+| Value descriptions | `descriptionBindings` | `descriptionGroovyClasspath` |
 
-### `propertyKey`
+Notes:
 
-The key to read from `propertyFile` for basic parameter types.
+- `defaultValue` is the initial selection. For multi-select parameters it can
+  be a comma-separated string.
+- `descriptionPropertyValue` is a comma-separated list paired positionally with
+  the comma-separated effective choices. If fewer descriptions are provided,
+  choices without an entry fall back to displaying their value.
+- Default and description Groovy scripts have the same approval, bindings, and
+  classpath rules as choice scripts.
+- For single-select and radio-button defaults, a script returning multiple
+  values uses the first value.
 
-### `groovyScript`
+### JSON-only fields
 
-Inline Groovy script used to generate choices. Requires Script Security
-approval.
-
-### `groovyScriptFile`
-
-A file containing a Groovy script used to generate choices. The path must be
-inside the allowed base directory, and the script requires Script Security
-approval.
-
-### `bindings`
-
-Java properties-format variables exposed to `groovyScript` or `groovyScriptFile`.
-
-### `groovyClasspath`
-
-Semicolon-separated classpath entries for the Groovy script.
-
-### `defaultValue`
-
-Initial selection for a single-select or multi-select parameter. For multi-select
-parameters this can be a comma-separated string.
-
-### `defaultPropertyFile`
-
-A Java properties file containing the default value source. The path must be
-inside the allowed base directory.
-
-### `defaultPropertyKey`
-
-The key to read from `defaultPropertyFile`.
-
-### `defaultGroovyScript`
-
-Inline Groovy script that generates the initial value.
-
-### `defaultGroovyScriptFile`
-
-A file containing a Groovy script that generates the initial value. The path
-must be inside the allowed base directory.
-
-### `defaultBindings`
-
-Java properties-format variables exposed to `defaultGroovyScript` or
-`defaultGroovyScriptFile`.
-
-### `defaultGroovyClasspath`
-
-Semicolon-separated classpath entries for the default Groovy script.
-
-### `descriptionPropertyValue`
-
-Comma-separated descriptions, paired positionally with the comma-separated
-effective choices. The description for the nth choice is taken from the nth
-entry.
-
-### `descriptionPropertyFile`
-
-A Java properties file containing value descriptions. The path must be inside
-the allowed base directory.
-
-### `descriptionPropertyKey`
-
-The key to read from `descriptionPropertyFile`.
-
-### `descriptionGroovyScript`
-
-Inline Groovy script that generates comma-separated descriptions for the
-choices.
-
-### `descriptionGroovyScriptFile`
-
-A file containing a Groovy script that generates descriptions. The path must be
-inside the allowed base directory.
-
-### `descriptionBindings`
-
-Java properties-format variables exposed to `descriptionGroovyScript` or
-`descriptionGroovyScriptFile`.
-
-### `descriptionGroovyClasspath`
-
-Semicolon-separated classpath entries for the description Groovy script.
-
-### `javascript`
-
-Inline JavaScript executed after the JSON editor is initialized. Receives
-`editor` and `valueInput`; see [JavaScript hook](#javascript-hook).
-
-### `javascriptFile`
-
-A file containing the JSON editor JavaScript. The path must be inside the
-allowed base directory. When both `javascript` and `javascriptFile` are set,
-`javascript` takes precedence.
-
-### `saveJSONParameterToFile`
-
-Boolean; when true for a `JSON` parameter, saves the selected value to the build
-parameters directory and workspace as described in
-[Saving JSON parameters to files](#saving-json-parameters-to-files).
-
-### `multiSelectDelimiter`
-
-Delimiter used when joining multiple selections or Groovy list/array values.
-Defaults to `,` when empty.
-
-### `quoteValue`
-
-When true, values are wrapped in double quotes.
-
-### `visibleItemCount`
-
-Number of visible items for multi-select lists and radio/checkbox lists.
-Defaults to `5` when `0`.
-
-### `projectName`
-
-The name of the Jenkins project used for variable expansion and the
-`currentProject` Groovy binding. In the UI this is normally filled with the
-current job's name.
+| Field | Description |
+| --- | --- |
+| `javascript` | Inline JavaScript executed after the JSON editor is initialized. Receives `editor` and `valueInput`; see [JavaScript hook](#javascript-hook). |
+| `javascriptFile` | File containing the JSON editor JavaScript. Must be inside the allowed base directory. When both fields are set, `javascript` takes precedence. |
+| `saveJSONParameterToFile` | Boolean; when true for a `JSON` parameter, saves the selected value to the build parameters directory and workspace as described in [Saving JSON parameters to files](#saving-json-parameters-to-files). |
 
 ## Examples
 
