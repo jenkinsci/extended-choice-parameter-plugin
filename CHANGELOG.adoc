@@ -1,6 +1,14 @@
 = Change Log
 :toc:
 
+== Unreleased
+
+* Require Item/Configure permission for property file validation endpoints.
+* Restrict file-based parameter sources to an administrator-configured base directory.
+* Escape radio/checkbox choice labels, parameter names and descriptions in views.
+* Use safe identifiers for DOM and script contexts and JSON-encode JSON parameter values.
+* Sanitize generated file names derived from parameter names.
+
 == Version 0.64 (April 17, 2016)
 
 Show user friendly error message for script approval issues.
