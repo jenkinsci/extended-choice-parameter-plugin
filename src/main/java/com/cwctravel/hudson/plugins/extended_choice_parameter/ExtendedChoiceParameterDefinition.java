@@ -40,6 +40,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -63,9 +64,6 @@ import org.acegisecurity.Authentication;
 import org.acegisecurity.context.SecurityContextHolder;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang.StringUtils;
-import org.apache.tools.ant.BuildException;
-import org.apache.tools.ant.Project;
-import org.apache.tools.ant.taskdefs.Property;
 import org.codehaus.groovy.control.CompilerConfiguration;
 import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.scriptsecurity.scripts.ApprovalContext;
@@ -138,29 +136,19 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
         return FormValidation.ok();
       }
 
-      Project project = new Project();
-      Property property = new Property();
-      property.setProject(project);
-
-      File prop = new File(propertyFile);
-      try {
-        if (prop.exists()) {
-          property.setFile(prop);
-        } else {
-          return FormValidation.warning(
-              Messages.ExtendedChoiceParameterDefinition_PropertyFileDoesntExist(), propertyFile);
-        }
-        property.execute();
-      } catch (BuildException e) {
-        return FormValidation.warning(
-            Messages.ExtendedChoiceParameterDefinition_PropertyFileDoesntExist(), propertyFile);
+      Properties properties = new Properties();
+      try (InputStream in = Files.newInputStream(
+          ExtendedChoiceParameterConfiguration.resolveAllowedFile(propertyFile))) {
+        properties.load(in);
+      } catch (IOException e) {
+        return FormValidation.warning(e.getMessage());
       }
 
       if (PARAMETER_TYPE_MULTI_LEVEL_SINGLE_SELECT.equals(type)
           || PARAMETER_TYPE_MULTI_LEVEL_MULTI_SELECT.equals(type)) {
         return FormValidation.ok();
       } else if (StringUtils.isNotBlank(propertyKey)) {
-        if (project.getProperty(propertyKey) != null) {
+        if (properties.getProperty(propertyKey) != null) {
           return FormValidation.ok();
         } else {
           return FormValidation.warning(
@@ -634,13 +622,13 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
     if (!StringUtils.isBlank(propertyFilePath) && !StringUtils.isBlank(propertyKey)) {
       try {
         String resolvedPropertyFilePath = expandVariables(propertyFilePath);
-        File propertyFile = new File(resolvedPropertyFilePath);
-        Project project = new Project();
-        Property property = new Property();
-        property.setProject(project);
-        property.setFile(propertyFile);
-        property.execute();
-        return project.getProperty(propertyKey);
+        Path propertyFile =
+            ExtendedChoiceParameterConfiguration.resolveAllowedFile(resolvedPropertyFilePath);
+        Properties properties = new Properties();
+        try (InputStream in = Files.newInputStream(propertyFile)) {
+          properties.load(in);
+        }
+        return properties.getProperty(propertyKey);
       } catch (Exception e) {
         LOGGER.log(Level.SEVERE, e.getMessage(), e);
       }
@@ -897,11 +885,11 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
 
   Map<String, Set<String>> calculateChoicesByDropdownId() throws Exception {
     String resolvedPropertyFile = expandVariables(propertyFile);
-    File file = new File(resolvedPropertyFile);
+    Path file = ExtendedChoiceParameterConfiguration.resolveAllowedFile(resolvedPropertyFile);
     List<String[]> fileLines;
     CSVParser csvParser = new CSVParserBuilder().withSeparator('\t').build();
     try (CSVReader csvReader = new CSVReaderBuilder(
-        new InputStreamReader(Files.newInputStream(file.toPath()),
+        new InputStreamReader(Files.newInputStream(file),
             StandardCharsets.UTF_8)).withCSVParser(csvParser).build()) {
       fileLines = csvReader.readAll();
     }
@@ -1220,7 +1208,9 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
   }
 
   private String expandVariablesLoadFile(String fileName) throws IOException {
-    return Util.loadFile(new File(expandVariables(fileName)), StandardCharsets.UTF_8);
+    Path file = ExtendedChoiceParameterConfiguration.resolveAllowedFile(
+        expandVariables(fileName));
+    return Util.loadFile(file.toFile(), StandardCharsets.UTF_8);
   }
 
   private boolean checkScriptApproval(String groovyScript, String groovyClasspath,

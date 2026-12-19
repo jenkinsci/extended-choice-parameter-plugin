@@ -14,6 +14,7 @@ import org.htmlunit.HttpMethod;
 import org.htmlunit.Page;
 import org.htmlunit.WebRequest;
 import org.htmlunit.util.NameValuePair;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.jvnet.hudson.test.JenkinsRule;
@@ -26,8 +27,17 @@ public class ExtendedChoiceParameterDefinitionTest {
   @Rule
   public JenkinsRule r = new JenkinsRule();
 
+  private File allowedDir;
+
+  @Before
+  public void setUp() throws Exception {
+    allowedDir = new File(r.jenkins.getRootDir(), "allowed-files");
+    Files.createDirectories(allowedDir.toPath());
+    ExtendedChoiceParameterConfiguration.get().setAllowedFileBaseDir(allowedDir.getAbsolutePath());
+  }
+
   private File createPropertyFile() throws Exception {
-    File propertyFile = new File(r.jenkins.getRootDir(), "choices.properties");
+    File propertyFile = new File(allowedDir, "choices.properties");
     Files.write(propertyFile.toPath(), "key=value1,value2\n".getBytes(StandardCharsets.UTF_8));
     return propertyFile;
   }
