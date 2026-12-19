@@ -20,6 +20,13 @@ There are other parameter plugins to use for user inputs.
 Any file I/O will be removed in a future version.  Use another step to read or write files:
 - [Pipeline Utility Steps](https://github.com/jenkinsci/pipeline-utility-steps-plugin/blob/master/docs/STEPS.md)
 
+File-based parameter sources (property files, multi-level TSV files, Groovy script files and
+JavaScript files) are restricted to a base directory configured by an administrator under
+*Manage Jenkins* -> *Configure System* -> *Extended Choice Parameter*. Paths may be relative to
+that directory or absolute paths inside it; path traversal and symlink escapes are rejected.
+Leave the base directory empty to disable all file-based sources. Groovy scripts still require
+approval through the Script Security plugin.
+
 ## Groovy Scripting
 Any Groovy Scripting will be removed in a future version.  Use
 [pipeline](https://plugins.jenkins.io/ui/search?sort=relevance&categories=&labels=&view=Tiles&page=1&query=pipeline) 
