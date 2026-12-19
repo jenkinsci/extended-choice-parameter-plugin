@@ -1,61 +1,63 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core">
 
+  <j:set var="parameterId" value="${it.parameterId}"/>
+
   <script type="text/javascript">
 
-    function ${it.name}RemoveSelectDiv(selectDiv)
+    function ${parameterId}RemoveSelectDiv(selectDiv)
     {
-    var selectDivs = document.getElementsByClassName("${it.name} select div");
+    var selectDivs = document.getElementsByClassName("${parameterId} select div");
     if (selectDivs.length == 1)
     {
-    unhideNext${it.name}()
+    unhideNext${parameterId}()
     }
 
     var parent = selectDiv.parentNode;
     parent.removeChild(selectDiv);
 
-    onlyShowRemoveButtonsWhenMultiple${it.name}VisibleSelectionDivs();
+    onlyShowRemoveButtonsWhenMultiple${parameterId}VisibleSelectionDivs();
     }
 
-    function onlyShowRemoveButtonsWhenMultiple${it.name}VisibleSelectionDivs()
+    function onlyShowRemoveButtonsWhenMultiple${parameterId}VisibleSelectionDivs()
     {
     // first determine whether or not there are multiple visible select div
-    // elements for ${it.name}
+    // elements for ${parameterId}
     var visibleSelectDivs = 0;
-    var selectDivs = document.getElementsByClassName("${it.name} select div");
+    var selectDivs = document.getElementsByClassName("${parameterId} select div");
     for (var i=0; i != selectDivs.length; i++)
     {
     visibleSelectDivs++;
     }
 
-    var removeButtonsForDiv = document.getElementsByClassName("${it.name} remove button");
+    var removeButtonsForDiv = document.getElementsByClassName("${parameterId} remove button");
     for(var i=0; i != removeButtonsForDiv.length; i++)
     {
     removeButtonsForDiv[i].style.display = visibleSelectDivs > 1 ? "inline" : "none";
     }
     }
 
-    function ${it.name}MultiLevelSelectNumber(selectNodeOrParentDiv)
+    function ${parameterId}MultiLevelSelectNumber(selectNodeOrParentDiv)
     {
     var selectId = selectNodeOrParentDiv.getAttribute("id");
     var indexOfNumber = selectId.indexOf("MultiLevelMultiSelect ");
     return parseInt(selectId.substr(indexOfNumber).split(" ")[1]);
     }
 
-    function unhideNext${it.name}()
+    function unhideNext${parameterId}()
     {
-    var selectDivs = document.getElementsByClassName("${it.name} select div");
+    var selectDivs = document.getElementsByClassName("${parameterId} select div");
     var lastSelect = selectDivs[selectDivs.length - 1];
 
-    var lastSelectNumber = ${it.name}MultiLevelSelectNumber(lastSelect);
+    var lastSelectNumber = ${parameterId}MultiLevelSelectNumber(lastSelect);
 
     var lastMultiLevelMultiSelectDiv = document.getElementById(
-    "${it.name} dropdowns for MultiLevelMultiSelect " + lastSelectNumber);
+    "${parameterId} dropdowns for MultiLevelMultiSelect " + lastSelectNumber);
 
     var nextMultiLevelMultiSelectDiv = lastMultiLevelMultiSelectDiv.cloneNode(true);
 
     nextMultiLevelMultiSelectDiv.setAttribute("id",
-    "${it.name} dropdowns for MultiLevelMultiSelect " + (lastSelectNumber + 1));
+    "${parameterId} dropdowns for MultiLevelMultiSelect " + (lastSelectNumber + 1));
 
     var nextDropdown = nextMultiLevelMultiSelectDiv.firstChild;
     var hiddenNextSelectionIdMadeVisible = false;
@@ -85,19 +87,19 @@
     nextDropdown = nextDropdown.nextSibling;
     }
 
-    var multiLevelSelections = document.getElementById("${it.name} MultiLevelSelections");
+    var multiLevelSelections = document.getElementById("${parameterId} MultiLevelSelections");
 
     multiLevelSelections.appendChild(nextMultiLevelMultiSelectDiv);
 
-    onlyShowRemoveButtonsWhenMultiple${it.name}VisibleSelectionDivs();
+    onlyShowRemoveButtonsWhenMultiple${parameterId}VisibleSelectionDivs();
     }
 
-    function ${it.name}Changed(select)
+    function ${parameterId}Changed(select)
     {
-    var currentSelectNumber = ${it.name}MultiLevelSelectNumber(select);
+    var currentSelectNumber = ${parameterId}MultiLevelSelectNumber(select);
 
     var currentMultiLevelMultiSelectDiv = document.getElementById(
-    "${it.name} dropdowns for MultiLevelMultiSelect " + currentSelectNumber);
+    "${parameterId} dropdowns for MultiLevelMultiSelect " + currentSelectNumber);
 
     var dropdown = currentMultiLevelMultiSelectDiv.firstChild;
     while (dropdown)
@@ -133,10 +135,10 @@
     else
     {
     <j:if test="${type eq 'PT_MULTI_LEVEL_MULTI_SELECT'}">
-      var addAnotherButton = document.getElementById("${it.name} addAnotherButton");
+      var addAnotherButton = document.getElementById("${parameterId} addAnotherButton");
       addAnotherButton.style.display = "inline";
       var addAnotherButtonLineBreak =
-      document.getElementById("${it.name} addAnotherButton linebreak");
+      document.getElementById("${parameterId} addAnotherButton linebreak");
       addAnotherButtonLineBreak.style.display = "inline";
     </j:if>
     }
@@ -152,11 +154,11 @@
     <j:set var="liststyle" value="display:inline"/>
   </j:if>
 
-  <ol id="${it.name} MultiLevelSelections">
-    <li id="${it.name} dropdowns for MultiLevelMultiSelect 0"
-      class="${it.name} select div" style="${liststyle}">
+  <ol id="${parameterId} MultiLevelSelections">
+    <li id="${parameterId} dropdowns for MultiLevelMultiSelect 0"
+      class="${parameterId} select div" style="${liststyle}">
       <j:forEach var="dropdown" items="${dropdowns}">
-        <select name="tmp name" onchange="${it.name}Changed(this, '${it.name}')"
+        <select name="tmp name" onchange="${parameterId}Changed(this, '${parameterId}')"
           id="${dropdown}" style="${style}">
           <j:forEach var="choice" items="${choicesByDropdown[dropdown]}">
             <option value="${choice}">${choice}</option>
@@ -164,13 +166,13 @@
         </select>
         <j:set var="style" value="display:none"/>
       </j:forEach>
-      <input class="${it.name} remove button" type="button" value="Remove"
-        style="display:none" onclick="${it.name}RemoveSelectDiv(this.parentNode)"/>
+      <input class="${parameterId} remove button" type="button" value="Remove"
+        style="display:none" onclick="${parameterId}RemoveSelectDiv(this.parentNode)"/>
     </li>
   </ol>
-  <input id="${it.name} addAnotherButton" type="button" value="Select another..."
-    style="display:none" onclick="unhideNext${it.name}();"/>
-  <br id="${it.name} addAnotherButton linebreak"></br>
+  <input id="${parameterId} addAnotherButton" type="button" value="Select another..."
+    style="display:none" onclick="unhideNext${parameterId}();"/>
+  <br id="${parameterId} addAnotherButton linebreak"></br>
   <br id="br to clone" style="display:none"/>
   <br></br>
 </j:jelly>

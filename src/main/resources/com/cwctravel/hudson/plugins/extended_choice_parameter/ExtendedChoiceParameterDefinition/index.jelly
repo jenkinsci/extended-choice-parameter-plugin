@@ -26,8 +26,9 @@
           </f:block>
         </j:when>
         <j:otherwise>
-          <f:entry title="${it.name}" description="${it.description}">
-            <div name="parameter" description="${it.description}">
+          <j:set var="escapeEntryTitleAndDescription" value="false"/>
+          <f:entry title="${h.escape(it.name)}" description="${it.formattedDescription}">
+            <div name="parameter">
               <input type="hidden" name="name" value="${it.name}"/>
               <j:if test="${type eq 'PT_SINGLE_SELECT'}">
                 <select name="value">

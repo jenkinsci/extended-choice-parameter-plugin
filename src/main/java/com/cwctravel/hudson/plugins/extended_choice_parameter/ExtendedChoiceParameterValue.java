@@ -11,10 +11,12 @@ import hudson.model.ParameterDefinition;
 import hudson.model.ParametersDefinitionProperty;
 import hudson.model.StringParameterValue;
 import hudson.util.VariableResolver;
+import groovy.json.JsonOutput;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FileUtils;
 import org.kohsuke.stapler.DataBoundConstructor;
 
@@ -27,6 +29,19 @@ public class ExtendedChoiceParameterValue extends StringParameterValue {
   @DataBoundConstructor
   public ExtendedChoiceParameterValue(String name, String value) {
     super(name, value);
+  }
+
+  public String getParameterId() {
+    return "ecp_" + DigestUtils.md5Hex(getName());
+  }
+
+  public String getScriptValue() {
+    return JsonOutput.toJson(value == null ? "" : value)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029");
   }
 
   @Override
