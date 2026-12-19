@@ -815,6 +815,10 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
     return type;
   }
 
+  public String getParameterId() {
+    return "ecp_" + DigestUtils.md5Hex(getName());
+  }
+
   public void setType(String type) {
     this.type = type;
   }
