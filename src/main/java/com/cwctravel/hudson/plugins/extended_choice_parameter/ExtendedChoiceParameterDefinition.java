@@ -19,6 +19,7 @@ import hudson.Extension;
 import hudson.Util;
 import hudson.cli.CLICommand;
 import hudson.model.AbstractProject;
+import hudson.model.Item;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParameterValue;
 import hudson.model.User;
@@ -73,6 +74,7 @@ import org.jenkinsci.plugins.scriptsecurity.scripts.ScriptApproval;
 import org.jenkinsci.plugins.scriptsecurity.scripts.UnapprovedClasspathException;
 import org.jenkinsci.plugins.scriptsecurity.scripts.UnapprovedUsageException;
 import org.jenkinsci.plugins.scriptsecurity.scripts.languages.GroovyLanguage;
+import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.QueryParameter;
 import org.kohsuke.stapler.Stapler;
@@ -120,9 +122,18 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
       return Messages.ExtendedChoiceParameterDefinition_DisplayName();
     }
 
-    @POST
-    public FormValidation doCheckPropertyFile(@QueryParameter final String propertyFile,
-        @QueryParameter final String propertyKey, @QueryParameter final String type) {
+    private boolean hasConfigurePermission(Item item) {
+      if (item == null) {
+        return Jenkins.get().hasPermission(Jenkins.ADMINISTER);
+      }
+      return item.hasPermission(Item.CONFIGURE);
+    }
+
+    private FormValidation checkPropertyFile(final String propertyFile, final String propertyKey,
+        final String type, Item item) {
+      if (!hasConfigurePermission(item)) {
+        return FormValidation.ok();
+      }
       if (StringUtils.isBlank(propertyFile)) {
         return FormValidation.ok();
       }
@@ -164,23 +175,33 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
     }
 
     @POST
+    public FormValidation doCheckPropertyFile(@QueryParameter final String propertyFile,
+        @QueryParameter final String propertyKey, @QueryParameter final String type,
+        @AncestorInPath Item item) {
+      return checkPropertyFile(propertyFile, propertyKey, type, item);
+    }
+
+    @POST
     public FormValidation doCheckPropertyKey(@QueryParameter final String propertyFile,
-        @QueryParameter final String propertyKey, @QueryParameter final String type) {
-      return doCheckPropertyFile(propertyFile, propertyKey, type);
+        @QueryParameter final String propertyKey, @QueryParameter final String type,
+        @AncestorInPath Item item) {
+      return checkPropertyFile(propertyFile, propertyKey, type, item);
     }
 
     @POST
     public FormValidation doCheckDefaultPropertyFile(
         @QueryParameter final String defaultPropertyFile,
-        @QueryParameter final String defaultPropertyKey, @QueryParameter final String type) {
-      return doCheckPropertyFile(defaultPropertyFile, defaultPropertyKey, type);
+        @QueryParameter final String defaultPropertyKey, @QueryParameter final String type,
+        @AncestorInPath Item item) {
+      return checkPropertyFile(defaultPropertyFile, defaultPropertyKey, type, item);
     }
 
     @POST
     public FormValidation doCheckDefaultPropertyKey(
         @QueryParameter final String defaultPropertyFile,
-        @QueryParameter final String defaultPropertyKey, @QueryParameter final String type) {
-      return doCheckPropertyFile(defaultPropertyFile, defaultPropertyKey, type);
+        @QueryParameter final String defaultPropertyKey, @QueryParameter final String type,
+        @AncestorInPath Item item) {
+      return checkPropertyFile(defaultPropertyFile, defaultPropertyKey, type, item);
     }
 
     @Override
