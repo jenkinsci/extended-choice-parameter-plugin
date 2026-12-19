@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.jenkins-ci.plugins</groupId>
     <artifactId>plugin</artifactId>
-    <version>5.9</version>
+    <version>6.2250.va_d01d559a_209</version>
     <relativePath/>
   </parent>
 
@@ -46,8 +46,8 @@
     <changelist>999999-SNAPSHOT</changelist>
 
     <!-- https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
-    <jenkins.baseline>2.479</jenkins.baseline>
-    <jenkins.version>${jenkins.baseline}.1</jenkins.version>
+    <jenkins.baseline>2.580</jenkins.baseline>
+    <jenkins.version>${jenkins.baseline}.3</jenkins.version>
     <gitHubRepo>jenkinsci/${project.artifactId}-plugin</gitHubRepo>
   </properties>
 
@@ -58,7 +58,7 @@
         <!-- https://mvnrepository.com/artifact/io.jenkins.tools.bom/bom-2.361.x -->
           <groupId>io.jenkins.tools.bom</groupId>
           <artifactId>bom-${jenkins.baseline}.x</artifactId>
-          <version>3850.vb_c5319efa_e29</version>
+          <version>7583.vcc321db_c34c1</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
