@@ -1,10 +1,10 @@
 package com.cwctravel.hudson.plugins.extended_choice_parameter;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
@@ -13,15 +13,21 @@ import hudson.model.ParametersDefinitionProperty;
 import hudson.security.ACL;
 import hudson.security.ACLContext;
 import hudson.security.FullControlOnceLoggedInAuthorizationStrategy;
-import jenkins.model.Jenkins;
 import java.io.File;
-import org.junit.Rule;
-import org.junit.Test;
+import jenkins.model.Jenkins;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
+@WithJenkins
 public class ExtendedChoiceParameterHardeningTest {
-  @Rule
-  public JenkinsRule r = new JenkinsRule();
+  private JenkinsRule r;
+
+  @BeforeEach
+  public void setUp(JenkinsRule r) {
+    this.r = r;
+  }
 
   @Test
   public void sanitizesGeneratedFileNames() throws Exception {
@@ -50,7 +56,7 @@ public class ExtendedChoiceParameterHardeningTest {
 
     File parametersDir = new File(build.getRootDir(), "parameters");
     File[] files = parametersDir.listFiles();
-    assertTrue(parametersDir.getAbsolutePath(), files != null && files.length == 1);
+    assertTrue(files != null && files.length == 1, parametersDir.getAbsolutePath());
     assertTrue(files[0].getName().startsWith("ecp-"));
     assertTrue(files[0].getName().endsWith(".json"));
     assertFalse(new File(build.getRootDir().getParentFile(), "escape.json").exists());

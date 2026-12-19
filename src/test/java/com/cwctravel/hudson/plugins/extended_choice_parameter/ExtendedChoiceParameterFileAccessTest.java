@@ -1,9 +1,9 @@
 package com.cwctravel.hudson.plugins.extended_choice_parameter;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.model.FreeStyleProject;
 import hudson.util.FormValidation;
@@ -11,21 +11,22 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
+@WithJenkins
 public class ExtendedChoiceParameterFileAccessTest {
-  @Rule
-  public JenkinsRule r = new JenkinsRule();
+  private JenkinsRule r;
 
   private File allowedDir;
   private File allowedPropertyFile;
   private File outsidePropertyFile;
 
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  public void setUp(JenkinsRule r) throws Exception {
+    this.r = r;
     allowedDir = new File(r.jenkins.getRootDir(), "allowed-files");
     Files.createDirectories(allowedDir.toPath());
     allowedPropertyFile = new File(allowedDir, "choices.properties");
@@ -86,8 +87,8 @@ public class ExtendedChoiceParameterFileAccessTest {
         outsidePropertyFile.getAbsolutePath(), "key",
         ExtendedChoiceParameterDefinition.PARAMETER_TYPE_SINGLE_SELECT, project);
     String rendered = validation.renderHtml();
-    assertTrue(rendered, rendered.contains("outside"));
-    assertFalse(rendered, rendered.contains("secret1"));
+    assertTrue(rendered.contains("outside"), rendered);
+    assertFalse(rendered.contains("secret1"), rendered);
   }
 
   @Test
@@ -117,6 +118,6 @@ public class ExtendedChoiceParameterFileAccessTest {
         allowedPropertyFile.getAbsolutePath(), "key",
         ExtendedChoiceParameterDefinition.PARAMETER_TYPE_SINGLE_SELECT, project);
     String rendered = validation.renderHtml();
-    assertTrue(rendered, rendered.contains("disabled"));
+    assertTrue(rendered.contains("disabled"), rendered);
   }
 }

@@ -1,7 +1,7 @@
 package com.cwctravel.hudson.plugins.extended_choice_parameter;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.markup.MarkupFormatter;
@@ -16,13 +16,19 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import org.htmlunit.html.HtmlPage;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
+@WithJenkins
 public class ExtendedChoiceParameterXssTest {
-  @Rule
-  public JenkinsRule r = new JenkinsRule();
+  private JenkinsRule r;
+
+  @BeforeEach
+  public void setUp(JenkinsRule r) {
+    this.r = r;
+  }
 
   private static ExtendedChoiceParameterDefinition createDefinition(String name, String type,
       String value, String descriptionPropertyValue) {
@@ -69,11 +75,11 @@ public class ExtendedChoiceParameterXssTest {
         ExtendedChoiceParameterDefinition.PARAMETER_TYPE_RADIO,
         valuePayload, descriptionPayload));
 
-    assertFalse(html, html.contains(valuePayload));
-    assertFalse(html, html.contains(descriptionPayload));
-    assertTrue(html, html.contains("&lt;img src=x onerror=alert(&#039;value&#039;)&gt;")
-        || html.contains("&lt;img src=x onerror=alert('value')&gt;"));
-    assertTrue(html, html.contains("&lt;svg onload=alert"));
+    assertFalse(html.contains(valuePayload), html);
+    assertFalse(html.contains(descriptionPayload), html);
+    assertTrue(html.contains("&lt;img src=x onerror=alert(&#039;value&#039;)&gt;")
+        || html.contains("&lt;img src=x onerror=alert('value')&gt;"), html);
+    assertTrue(html.contains("&lt;svg onload=alert"), html);
   }
 
   @Test
@@ -84,10 +90,10 @@ public class ExtendedChoiceParameterXssTest {
         ExtendedChoiceParameterDefinition.PARAMETER_TYPE_CHECK_BOX,
         valuePayload, descriptionPayload));
 
-    assertFalse(html, html.contains(valuePayload));
-    assertFalse(html, html.contains(descriptionPayload));
-    assertTrue(html, html.contains("&lt;img src=x onerror=alert"));
-    assertTrue(html, html.contains("&lt;svg onload=alert"));
+    assertFalse(html.contains(valuePayload), html);
+    assertFalse(html.contains(descriptionPayload), html);
+    assertTrue(html.contains("&lt;img src=x onerror=alert"), html);
+    assertTrue(html.contains("&lt;svg onload=alert"), html);
   }
 
   @Test
@@ -97,7 +103,7 @@ public class ExtendedChoiceParameterXssTest {
         ExtendedChoiceParameterDefinition.PARAMETER_TYPE_RADIO,
         ExtendedChoiceParameterDefinition.PARAMETER_TYPE_CHECK_BOX}) {
       String html = renderBuildPage(createDefinition(namePayload, type, "value1", "value2"));
-      assertFalse(html, html.contains(namePayload));
+      assertFalse(html.contains(namePayload), html);
     }
   }
 
@@ -117,10 +123,10 @@ public class ExtendedChoiceParameterXssTest {
         .withThrowExceptionOnFailingStatusCode(false);
     HtmlPage page = wc.getPage(project, "build?delay=0sec");
     String html = page.getWebResponse().getContentAsString();
-    assertTrue(html, html.contains("&lt;param name&gt;"));
-    assertFalse(html, html.contains("<param name>"));
-    assertTrue(html, html.contains("<b>[</b>param description<b>]</b>"));
-    assertFalse(html, html.contains("<param description>"));
+    assertTrue(html.contains("&lt;param name&gt;"), html);
+    assertFalse(html.contains("<param name>"), html);
+    assertTrue(html.contains("<b>[</b>param description<b>]</b>"), html);
+    assertFalse(html.contains("<param description>"), html);
 
     ExtendedChoiceParameterValue parameterValue = new ExtendedChoiceParameterValue(name, "value");
     parameterValue.setDescription(description);
@@ -129,10 +135,10 @@ public class ExtendedChoiceParameterXssTest {
     r.assertBuildStatusSuccess(build);
     page = wc.getPage(build, "parameters/");
     html = page.getWebResponse().getContentAsString();
-    assertTrue(html, html.contains("&lt;param name&gt;"));
-    assertFalse(html, html.contains("<param name>"));
-    assertTrue(html, html.contains("<b>[</b>param description<b>]</b>"));
-    assertFalse(html, html.contains("<param description>"));
+    assertTrue(html.contains("&lt;param name&gt;"), html);
+    assertFalse(html.contains("<param name>"), html);
+    assertTrue(html.contains("<b>[</b>param description<b>]</b>"), html);
+    assertFalse(html.contains("<param description>"), html);
   }
 
   @Test
@@ -152,8 +158,8 @@ public class ExtendedChoiceParameterXssTest {
         .withThrowExceptionOnFailingStatusCode(false);
     HtmlPage page = wc.getPage(build, "parameters/");
     String html = page.getWebResponse().getContentAsString();
-    assertFalse(html, html.contains(namePayload));
-    assertFalse(html, html.contains("</script><script>alert('value')"));
+    assertFalse(html.contains(namePayload), html);
+    assertFalse(html.contains("</script><script>alert('value')"), html);
   }
 
   @Test
@@ -172,7 +178,7 @@ public class ExtendedChoiceParameterXssTest {
         null, null, null, null, null, null, null,
         null, null, false, false, 5, null, ",");
     String html = renderBuildPage(definition);
-    assertFalse(html, html.contains(namePayload));
+    assertFalse(html.contains(namePayload), html);
   }
 
   @Test
@@ -188,8 +194,8 @@ public class ExtendedChoiceParameterXssTest {
         null, "if (editor && valueInput) { valueInput.value = '&'; }", false, false, 5, null,
         ",");
     String html = renderBuildPage(definition);
-    assertFalse(html, html.contains(namePayload));
-    assertTrue(html, html.contains("JSONEditor"));
-    assertTrue(html, html.contains("if (editor && valueInput)"));
+    assertFalse(html.contains(namePayload), html);
+    assertTrue(html.contains("JSONEditor"), html);
+    assertTrue(html.contains("if (editor && valueInput)"), html);
   }
 }
