@@ -1,8 +1,8 @@
 package com.cwctravel.hudson.plugins.extended_choice_parameter;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import hudson.model.FreeStyleProject;
 import hudson.security.FullControlOnceLoggedInAuthorizationStrategy;
@@ -14,23 +14,24 @@ import org.htmlunit.HttpMethod;
 import org.htmlunit.Page;
 import org.htmlunit.WebRequest;
 import org.htmlunit.util.NameValuePair;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
+@WithJenkins
 public class ExtendedChoiceParameterDefinitionTest {
   private static final String DESCRIPTOR_URL = "job/p/descriptorByName/"
       + "com.cwctravel.hudson.plugins.extended_choice_parameter."
       + "ExtendedChoiceParameterDefinition/";
 
-  @Rule
-  public JenkinsRule r = new JenkinsRule();
+  private JenkinsRule r;
 
   private File allowedDir;
 
-  @Before
-  public void setUp() throws Exception {
+  @BeforeEach
+  public void setUp(JenkinsRule r) throws Exception {
+    this.r = r;
     allowedDir = new File(r.jenkins.getRootDir(), "allowed-files");
     Files.createDirectories(allowedDir.toPath());
     ExtendedChoiceParameterConfiguration.get().setAllowedFileBaseDir(allowedDir.getAbsolutePath());
@@ -67,8 +68,8 @@ public class ExtendedChoiceParameterDefinitionTest {
     request.setHttpMethod(HttpMethod.GET);
     Page page = wc.getPage(request);
 
-    assertTrue("GET must not be accepted for form validation",
-        page.getWebResponse().getStatusCode() >= 400);
+    assertTrue(page.getWebResponse().getStatusCode() >= 400,
+        "GET must not be accepted for form validation");
   }
 
   @Test
@@ -89,8 +90,8 @@ public class ExtendedChoiceParameterDefinitionTest {
       Page page = anonymous.getPage(request);
       String content = page.getWebResponse().getContentAsString();
       assertEquals(200, page.getWebResponse().getStatusCode());
-      assertTrue("anonymous user must not be able to validate property files: " + content,
-          content.contains("<div/>"));
+      assertTrue(content.contains("<div/>"),
+          "anonymous user must not be able to validate property files: " + content);
       assertFalse(content.contains("doesn't exist"));
     }
     for (String method : new String[] {"checkDefaultPropertyFile", "checkDefaultPropertyKey"}) {
@@ -99,8 +100,8 @@ public class ExtendedChoiceParameterDefinitionTest {
       Page page = anonymous.getPage(request);
       String content = page.getWebResponse().getContentAsString();
       assertEquals(200, page.getWebResponse().getStatusCode());
-      assertTrue("anonymous user must not be able to validate default property files: " + content,
-          content.contains("<div/>"));
+      assertTrue(content.contains("<div/>"),
+          "anonymous user must not be able to validate default property files: " + content);
       assertFalse(content.contains("doesn't exist"));
     }
 
@@ -110,8 +111,8 @@ public class ExtendedChoiceParameterDefinitionTest {
         createValidationRequest("checkPropertyFile", false, propertyFile.getAbsolutePath(), "missing"));
     Page page = authorized.getPage(request);
     String content = page.getWebResponse().getContentAsString();
-    assertFalse("authorized user should get a validation warning for a missing key",
-        content.contains("<div/>"));
-    assertTrue(content, content.contains("exist in this property file"));
+    assertFalse(content.contains("<div/>"),
+        "authorized user should get a validation warning for a missing key");
+    assertTrue(content.contains("exist in this property file"), content);
   }
 }
