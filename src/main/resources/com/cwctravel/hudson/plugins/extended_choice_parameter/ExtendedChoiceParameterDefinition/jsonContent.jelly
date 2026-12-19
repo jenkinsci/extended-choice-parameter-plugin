@@ -1,14 +1,11 @@
 <!--
  Copyright (c) 2013 Costco, Vimil Saju
- See the file license.txt for copying permission. 
+ See the file license.txt for copying permission.
 -->
-<?jelly escape-by-default='fala'?>
+<?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
 
-  <j:set var="normalizedParameterName" value="${it.name.replace('.', '_')}"/>
-
-  <div id="editor_${it.name}_holder">&amp;nbsp;</div>
-  <input id="editor_${it.name}_value" type="hidden" name="value"/>
+  <j:set var="parameterId" value="${it.parameterId}"/>
 
   <j:set var="jsonEditorOptions" value="${it.getJSONEditorOptions()}"/>
   <j:set var="theme" value="${jsonEditorOptions.get('theme')}"/>
@@ -20,50 +17,53 @@
 
   <j:set var="jsonEditorScript" value="${it.getJSONEditorScript()}"/>
 
+  <div id="editor_${parameterId}_holder"
+    data-json-editor-options="${jsonEditorOptionsJSON}" data-theme="${theme}"
+    data-iconlib="${iconlib}">&amp;nbsp;</div>
+  <input id="editor_${parameterId}_value" type="hidden" name="value"/>
+
   <script>
-    var editor_${normalizedParameterName} = new
-    JSONEditor(document.getElementById('editor_${it.name}_holder'), ${jsonEditorOptionsJSON});
+    (function() {
+      var holder = document.getElementById("editor_${parameterId}_holder");
+      var editor_${parameterId} = new JSONEditor(holder,
+          JSON.parse(holder.getAttribute("data-json-editor-options")));
 
-    editor_${normalizedParameterName}.on('change',function() {
-    document.getElementById("editor_${it.name}_value").value =
-    JSON.stringify(editor_${normalizedParameterName}.getValue());
-    });
+      editor_${parameterId}.on('change', function() {
+        document.getElementById("editor_${parameterId}_value").value =
+            JSON.stringify(editor_${parameterId}.getValue());
+      });
 
-    <j:if test="${not empty theme}">
-      (function() {
-      var mapping = {
-      html: '',
-      bootstrap2: '${resURL}/plugin/extended-choice-parameter/css/bootstrap.min.css',
-      bootstrap3: '${resURL}/plugin/extended-choice-parameter/css/bootstrap.min.css',
-      foundation3: '${resURL}/plugin/extended-choice-parameter/css/foundation3.css',
-      foundation4: '${resURL}/plugin/extended-choice-parameter/css/foundation4.css',
-      foundation5: '${resURL}/plugin/extended-choice-parameter/css/foundation5.css',
-      jqueryui: '${resURL}/plugin/extended-choice-parameter/css/jquery-ui.css'
-      };
+      var theme = holder.getAttribute("data-theme");
+      if (theme) {
+        var themeMapping = {
+          html: '',
+          bootstrap2: '${resURL}/plugin/extended-choice-parameter/css/bootstrap.min.css',
+          bootstrap3: '${resURL}/plugin/extended-choice-parameter/css/bootstrap.min.css',
+          foundation3: '${resURL}/plugin/extended-choice-parameter/css/foundation3.css',
+          foundation4: '${resURL}/plugin/extended-choice-parameter/css/foundation4.css',
+          foundation5: '${resURL}/plugin/extended-choice-parameter/css/foundation5.css',
+          jqueryui: '${resURL}/plugin/extended-choice-parameter/css/jquery-ui.css'
+        };
+        document.getElementById('theme_stylesheet').href = themeMapping[theme];
+      }
 
-      document.getElementById('theme_stylesheet').href = mapping['${theme}'];
-      })();
+      var iconlib = holder.getAttribute("data-iconlib");
+      if (iconlib) {
+        var iconMapping = {
+          foundation2: '${resURL}/plugin/extended-choice-parameter/css/general_foundicons.css',
+          foundation3: '${resURL}/plugin/extended-choice-parameter/css/foundation-icons.css',
+          fontawesome3: '${resURL}/plugin/extended-choice-parameter/css/font-awesome3.css',
+          fontawesome4: '${resURL}/plugin/extended-choice-parameter/css/font-awesome4.css'
+        };
+        document.getElementById('icon_stylesheet').href = iconMapping[iconlib];
+      }
 
-    </j:if>
-
-    <j:if test="${not empty iconlib}">
-      (function() {
-      var mapping = {
-      foundation2: '${resURL}/plugin/extended-choice-parameter/css/general_foundicons.css',
-      foundation3: '${resURL}/plugin/extended-choice-parameter/css/foundation-icons.css',
-      fontawesome3: '${resURL}/plugin/extended-choice-parameter/css/font-awesome3.css',
-      fontawesome4: '${resURL}/plugin/extended-choice-parameter/css/font-awesome4.css'
-      };
-
-      document.getElementById('icon_stylesheet').href = mapping['${iconlib}'];
-      })();
-    </j:if>
-
-    <j:if test="${not empty jsonEditorScript}">
-      (function(editor, valueInput) {
-      <st:out value="${jsonEditorScript}"/>
-      })(editor_${normalizedParameterName}, document.getElementById("editor_${it.name}_value"));
-    </j:if>
+      <j:if test="${not empty jsonEditorScript}">
+        (function(editor, valueInput) {
+          <j:out value="${jsonEditorScript}"/>
+        })(editor_${parameterId}, document.getElementById("editor_${parameterId}_value"));
+      </j:if>
+    })();
   </script>
 
 </j:jelly>

@@ -1,6 +1,6 @@
 <!--
  Copyright (c) 2013 Costco, Vimil Saju
- See the file license.txt for copying permission. 
+ See the file license.txt for copying permission.
 -->
 
 <?jelly escape-by-default='true'?>
@@ -22,15 +22,24 @@
     value="${project.getProperty(parameterDefinitionPropertyClass)}"/>
   <j:set var="parameterDefinition"
     value="${parameterDefinitionProperty.getParameterDefinition(it.name)}"/>
+  <j:set var="parameterId" value="${it.parameterId}"/>
 
-  <f:entry name="value" title="${it.name}" description="${it.description}">
+  <j:set var="escapeEntryTitleAndDescription" value="false"/>
+  <f:entry name="value" title="${h.escape(it.name)}" description="${it.formattedDescription}">
     <j:choose>
       <j:when test="${parameterDefinition.type eq 'PT_JSON'}">
-        <j:set var="normalizedParameterName" value="${it.name.replace('.', '_')}"/>
-        <div id="jsonParameter${normalizedParameterName}"><!-- empty div--></div>
+        <div id="jsonParameter${parameterId}"><!-- empty div--></div>
         <script>
-          jQuery("#jsonParameter${normalizedParameterName}").JSONView(${it.value}, { collapsed: true
-          });
+          (function() {
+            var rawValue = ${it.scriptValue};
+            var value;
+            try {
+              value = JSON.parse(rawValue);
+            } catch (e) {
+              value = rawValue;
+            }
+            jQuery("#jsonParameter${parameterId}").JSONView(value, { collapsed: true });
+          })();
         </script>
       </j:when>
       <j:otherwise>
