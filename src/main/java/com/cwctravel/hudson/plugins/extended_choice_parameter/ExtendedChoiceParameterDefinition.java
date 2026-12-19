@@ -27,7 +27,6 @@ import hudson.util.DirScanner;
 import hudson.util.FileVisitor;
 import hudson.util.FormValidation;
 import hudson.util.LogTaskListener;
-import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,7 +40,6 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -1337,10 +1335,11 @@ public class ExtendedChoiceParameterDefinition extends ParameterDefinition {
     } catch (NoSuchAlgorithmException x) {
       throw new AssertionError(x);
     }
-    InputStream is = Files.newInputStream(file.toPath());
-    try (DigestInputStream input = new DigestInputStream(new BufferedInputStream(is), digest)) {
+    try (InputStream input = Files.newInputStream(file.toPath())) {
       byte[] buffer = new byte[1024];
-      while (input.read(buffer) != -1) {
+      int read;
+      while ((read = input.read(buffer)) != -1) {
+        digest.update(buffer, 0, read);
       }
       return Util.toHexString(digest.digest());
     }
